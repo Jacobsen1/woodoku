@@ -103,3 +103,8 @@ test('a malformed ctx.daily is ignored: a normal game, no badge', async ({ page 
   await expect(page.getByTestId('piece')).toHaveCount(3)
   await expect(page.getByTestId('daily-badge')).toHaveCount(0)
 })
+
+test('a ctx.daily with a date that is not YYYY-MM-DD is ignored', async ({ page }) => {
+  await openDaily(page, { date: '', seed: 5 })
+  await expect(page.getByTestId('daily-badge')).toHaveCount(0)
+})
