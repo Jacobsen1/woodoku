@@ -6,23 +6,29 @@ import MapGrid from './Components/MapGrid';
 import PieceSelection from './Components/PieceSelection';
 import Score from './Components/Score';
 import Stack from '@mui/material/Stack';
+import { useRef } from 'react';
+import { CellSizesContext, useFittedCellSizes } from './CellSizes';
 import { startNewGame } from './Store/newGame';
 
 function App() {
+  const ref = useRef<HTMLDivElement>(null)
+  const cellSizes = useFittedCellSizes(ref)
 
   return (
-    <div className="App">
-      <Stack direction="column" sx={{ justifyContent: "space-around", alignItems: "center" }}>
-        <h1>Woodoku</h1>
-        <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
-          <Score />
-          <Button variant="outlined" size="small" onClick={startNewGame}>New game</Button>
+    <CellSizesContext.Provider value={cellSizes}>
+      <div className="App" ref={ref}>
+        <Stack direction="column" sx={{ justifyContent: "space-around", alignItems: "center" }}>
+          <h1>Woodoku</h1>
+          <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
+            <Score />
+            <Button variant="outlined" size="small" onClick={startNewGame}>New game</Button>
+          </Stack>
+          <MapGrid />
+          <PieceSelection />
         </Stack>
-        <MapGrid />
-        <PieceSelection />
-      </Stack>
-      <GameOverDialog />
-    </div>
+        <GameOverDialog />
+      </div>
+    </CellSizesContext.Provider>
   );
 }
 

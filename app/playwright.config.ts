@@ -20,6 +20,8 @@ export default defineConfig({
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: GAME_VIEWPORT } },
     { name: 'firefox', use: { ...devices['Desktop Firefox'], viewport: GAME_VIEWPORT } },
+    // A phone: small screen, touch input.
+    { name: 'phone', use: { ...devices['Pixel 7'] } },
   ],
   webServer: {
     command: `npm run build && npm run preview -- --port ${PORT} --strictPort`,

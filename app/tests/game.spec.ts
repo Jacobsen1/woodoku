@@ -25,8 +25,11 @@ test.describe('Woodoku', () => {
 
     const tray = page.getByTestId('piece')
     await expect(tray).toHaveCount(3)
-    await expect(page.locator('[data-testid="piece"][draggable="true"]')).toHaveCount(3)
-    for (const p of await tray.all()) await expect(p).toBeVisible()
+    for (const p of await tray.all()) {
+      await expect(p).toBeVisible()
+      // Touch input drags the piece instead of scrolling the page.
+      await expect(p).toHaveCSS('touch-action', 'none')
+    }
     const names = await tray.evaluateAll((els) => els.map((el) => el.getAttribute('data-piece-name')))
     expect(new Set(names).size).toBe(3)
   })
@@ -127,8 +130,8 @@ test.describe('Woodoku', () => {
     await openGame(page, ['FiveDot', 'FourDot', 'Dot'])
     await dragPiece(page, piece(page, 'FiveDot'), [0, 2], [0, 0])
 
-    const dragOver = await startDrag(page, piece(page, 'FourDot'), [0, 2])
-    await dragOver(5, 0)
+    const drag = await startDrag(page, piece(page, 'FourDot'), [0, 2])
+    await drag.over(5, 0)
 
     for (let x = 5; x < 9; x++) {
       await expect(cell(page, x, 0)).toHaveAttribute('data-hover', 'true')
@@ -140,10 +143,17 @@ test.describe('Woodoku', () => {
     }
 
     // Moving to a position where the piece does not fit removes the preview.
-    await dragOver(7, 5)
+    await drag.over(7, 5)
     await expect(hoveredCells(page)).toHaveCount(0)
     await expect(cell(page, 0, 0)).toHaveCSS('filter', 'none')
   })
+})
+
+test('desktop keeps 50px board and piece cells', async ({ page }) => {
+  test.skip(!!test.info().project.use.isMobile, 'phones scale the game to fit')
+  await openGame(page, ['FiveDot', 'FourStair', 'FourDot'])
+  expect((await cell(page, 0, 0).boundingBox())!.width).toBe(50)
+  expect((await page.getByTestId('piece-cell').first().boundingBox())!.width).toBe(50)
 })
 
 test('the tray is tall enough for the biggest pieces', async ({ page }) => {
