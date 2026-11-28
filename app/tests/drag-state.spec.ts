@@ -26,13 +26,13 @@ test.describe('Drag state', () => {
     await openGame(page, ['FiveDot', 'FourDot', 'Dot'])
     await dragPiece(page, piece(page, 'FiveDot'), [0, 2], [0, 0])
 
-    const source = piece(page, 'FourDot')
-    const dragOver = await startDrag(page, source, [0, 2])
-    await dragOver(5, 0)
+    const drag = await startDrag(page, piece(page, 'FourDot'), [0, 2])
+    await drag.over(5, 0)
     await expect(hoveredCells(page)).toHaveCount(4)
 
-    // Releasing outside the board (or pressing Esc) ends the drag without a drop.
-    await source.dispatchEvent('dragend')
+    // Releasing outside the board ends the drag without a drop.
+    await drag.moveTo(page.getByRole('heading', { name: 'Woodoku' }))
+    await drag.release()
 
     await expect(hoveredCells(page)).toHaveCount(0)
     await expect(cell(page, 0, 0)).toHaveCSS('filter', 'none')

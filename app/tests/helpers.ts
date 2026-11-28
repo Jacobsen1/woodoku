@@ -1,5 +1,4 @@
-import { expect, type Locator, type Page } from '@playwright/test'
-import { CELL_SIZE } from '../src/Game/constants'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { allPieces } from '../src/Game/Pieces'
 
 const PIECE_NAMES = allPieces.map((p) => p.name)
@@ -83,15 +82,62 @@ export async function expectFilled(page: Page, coords: [number, number][]) {
   }
 }
 
-/** Position within a piece element of the centre of its [column, row] cell. */
-const grabPosition = ([col, row]: [number, number]) => ({
-  x: col * CELL_SIZE + CELL_SIZE / 2,
-  y: row * CELL_SIZE + CELL_SIZE / 2,
-})
+type Point = { x: number; y: number }
+
+const centre = async (target: Locator): Promise<Point> => {
+  const box = (await target.boundingBox())!
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+}
+
+/** Screen position of the centre of the [column, row] cell of a piece in the tray. */
+async function grabPoint(source: Locator, [col, row]: [number, number]) {
+  const cells = source.getByTestId('piece-cell')
+  const dimension = Math.sqrt(await cells.count())
+  return centre(cells.nth(row * dimension + col))
+}
+
+type Pointer = { down: (p: Point) => Promise<void>; move: (p: Point) => Promise<void>; up: () => Promise<void> }
+
+const STEPS = 5
+
+/** Presses, moves and releases like the project's device does: by touch on phones, else with the mouse. */
+async function pointer(page: Page): Promise<Pointer> {
+  if (!test.info().project.use.hasTouch) {
+    return {
+      down: async ({ x, y }) => {
+        await page.mouse.move(x, y)
+        await page.mouse.down()
+      },
+      move: ({ x, y }) => page.mouse.move(x, y, { steps: STEPS }),
+      up: () => page.mouse.up(),
+    }
+  }
+  // Playwright has no touch drag, so send real touch input through the Chrome DevTools Protocol.
+  const cdp = await page.context().newCDPSession(page)
+  const touch = async (type: 'touchStart' | 'touchMove' | 'touchEnd', touchPoints: Point[]) => {
+    await cdp.send('Input.dispatchTouchEvent', { type, touchPoints })
+  }
+  let at: Point = { x: 0, y: 0 }
+  return {
+    down: async (p) => {
+      at = p
+      await touch('touchStart', [p])
+    },
+    move: async (p) => {
+      const from = at
+      for (let i = 1; i <= STEPS; i++) {
+        const t = i / STEPS
+        await touch('touchMove', [{ x: from.x + (p.x - from.x) * t, y: from.y + (p.y - from.y) * t }])
+      }
+      at = p
+    },
+    up: () => touch('touchEnd', []),
+  }
+}
 
 /**
- * Drags a piece from the tray onto the board using native HTML5 drag and drop.
- * `grab` is the [column, row] of the piece cell the mouse holds, `target` is the board
+ * Drags a piece from the tray onto the board, by touch on phones and with the mouse elsewhere.
+ * `grab` is the [column, row] of the piece cell the pointer holds, `target` is the board
  * cell [x, y] that cell is dropped on.
  */
 export async function dragPiece(
@@ -100,17 +146,23 @@ export async function dragPiece(
   grab: [number, number],
   target: [number, number],
 ) {
-  await source.dragTo(cell(page, target[0], target[1]), { sourcePosition: grabPosition(grab) })
+  const drag = await startDrag(page, source, grab)
+  await drag.over(target[0], target[1])
+  await drag.release()
 }
 
 /**
  * Starts a drag of `source` held at its `grab` cell without dropping it, so the board can be
- * inspected mid-drag. Returns a function that moves the drag over board cell (x, y).
+ * inspected mid-drag. Move it with `over` (board cell x, y) or `moveTo` (any element), and
+ * end it with `release`.
  */
 export async function startDrag(page: Page, source: Locator, grab: [number, number]) {
-  const dataTransfer = await page.evaluateHandle(() => new DataTransfer())
-  const box = (await source.boundingBox())!
-  const { x, y } = grabPosition(grab)
-  await source.dispatchEvent('dragstart', { dataTransfer, clientX: box.x + x, clientY: box.y + y })
-  return (x: number, y: number) => cell(page, x, y).dispatchEvent('dragenter', { dataTransfer })
+  const input = await pointer(page)
+  await input.down(await grabPoint(source, grab))
+  const moveTo = async (target: Locator) => input.move(await centre(target))
+  return {
+    moveTo,
+    over: (x: number, y: number) => moveTo(cell(page, x, y)),
+    release: () => input.up(),
+  }
 }
