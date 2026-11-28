@@ -21,10 +21,13 @@ export class Game {
       Array.from({ length: size }, (_, x) => new CellClass(x, y)))
   }
 
+  /** Where the pieces come from: Math.random, or a seeded PRNG in the daily challenge. */
+  static random: () => number = () => Math.random()
+
   static GetThreeRandomPieces = () => {
     let pieces: Piece[] = []
     for (let i = 0; i < 3; i++) {
-      let randomPiece = allPieces[Math.floor(Math.random() * allPieces.length)]
+      let randomPiece = allPieces[Math.floor(Game.random() * allPieces.length)]
       if (pieces.some(piece => piece.name === randomPiece.name))
         i--
       else
