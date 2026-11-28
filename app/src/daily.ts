@@ -7,7 +7,10 @@ import { useGameContext } from './GameContext'
  */
 export type Daily = { date: string; seed: number }
 
-export const readDaily = (ctx: GameContext): Daily | undefined => (ctx as { daily?: Daily }).daily
+export function readDaily(ctx: GameContext): Daily | undefined {
+  const daily = (ctx as { daily?: Partial<Daily> }).daily
+  return typeof daily?.date === 'string' && Number.isInteger(daily.seed) ? (daily as Daily) : undefined
+}
 
 /** The daily challenge being played, if any. */
 export const useDaily = () => readDaily(useGameContext())
