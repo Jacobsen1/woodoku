@@ -5,6 +5,7 @@ import {
   expectFilled,
   expectScore,
   expectTray,
+  filledCells,
   hoveredCells,
   openGame,
   piece,
@@ -37,6 +38,21 @@ test.describe('Drag state', () => {
     await expect(hoveredCells(page)).toHaveCount(0)
     await expect(cell(page, 0, 0)).toHaveCSS('filter', 'none')
     await expectTray(page, ['FourDot', 'Dot'])
+  })
+
+  test('pressing Escape cancels a drag', async ({ page }) => {
+    test.skip(!!test.info().project.use.hasTouch, 'needs a keyboard')
+    await openGame(page, ['Dot', 'Craig', 'Mac'])
+
+    const drag = await startDrag(page, piece(page, 'Dot'), [0, 0])
+    await drag.over(4, 4)
+    await expect(hoveredCells(page)).toHaveCount(1)
+    await page.keyboard.press('Escape')
+    await expect(hoveredCells(page)).toHaveCount(0)
+    await drag.release()
+
+    await expect(filledCells(page)).toHaveCount(0)
+    await expectTray(page, ['Dot', 'Craig', 'Mac'])
   })
 
   test('ignores drags that do not come from the piece tray', async ({ page }) => {
