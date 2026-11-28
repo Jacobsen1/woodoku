@@ -145,3 +145,12 @@ test.describe('Woodoku', () => {
     await expect(cell(page, 0, 0)).toHaveCSS('filter', 'none')
   })
 })
+
+test('the tray is tall enough for the biggest pieces', async ({ page }) => {
+  await openGame(page, ['FiveDot', 'FourStair', 'FourDot'])
+  const tray = (await page.getByTestId('piece-selection').boundingBox())!
+  for (const piece of await page.getByTestId('piece').all()) {
+    const box = (await piece.boundingBox())!
+    expect(box.y + box.height).toBeLessThanOrEqual(tray.y + tray.height)
+  }
+})
