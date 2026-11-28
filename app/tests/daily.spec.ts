@@ -94,3 +94,12 @@ test("a normal game's top list leaves out the daily scores", async ({ page }) =>
   await playUntilGameOver(page)
   await expect(page.getByRole('dialog', { name: 'Game over' }).getByText('No scores yet')).toBeVisible()
 })
+
+test('a malformed ctx.daily is ignored: a normal game, no badge', async ({ page }) => {
+  await page.addInitScript(() => {
+    ;(window as unknown as { __gameHubDaily: unknown }).__gameHubDaily = { seed: 123 }
+  })
+  await page.goto('/')
+  await expect(page.getByTestId('piece')).toHaveCount(3)
+  await expect(page.getByTestId('daily-badge')).toHaveCount(0)
+})
