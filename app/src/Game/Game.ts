@@ -37,6 +37,20 @@ export class Game {
     piece.value.every((row, i) =>
       row.every((val, j) => val !== 1 || cells[y + i]?.[x + j]?.filled === false))
 
+  /** Whether `piece` fits somewhere on the board. */
+  static CanPlacePieceAnywhere = (cells: Board, piece: Piece): boolean => {
+    // A piece's matrix may have empty leading rows/columns, so let its origin go off the board.
+    const n = piece.value.length
+    for (let y = -n; y < cells.length; y++)
+      for (let x = -n; x < cells.length; x++)
+        if (Game.CanPlacePiece(cells, piece, x, y)) return true
+    return false
+  }
+
+  /** The game is over when none of the pieces in the tray fits anywhere. */
+  static IsGameOver = (cells: Board, pieces: Piece[]): boolean =>
+    !pieces.some(piece => Game.CanPlacePieceAnywhere(cells, piece))
+
   static PlacePiece = (cells: Board, piece: Piece, x: number, y: number): Board => {
     forEachPieceCell(piece, x, y, (cx, cy) => { cells[cy][cx].filled = true })
     return [...cells]
