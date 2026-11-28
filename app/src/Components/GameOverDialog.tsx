@@ -4,6 +4,7 @@ import Dialog from '@mui/material/Dialog'
 import DialogActions from '@mui/material/DialogActions'
 import DialogContent from '@mui/material/DialogContent'
 import DialogTitle from '@mui/material/DialogTitle'
+import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
 import type { Score } from '@jacobsen1/game-hub-sdk'
 import { Game } from '../Game/Game'
@@ -32,8 +33,8 @@ const GameOverDialog = () => {
   const gameOver = useCellsStore(state => Game.IsGameOver(state.cells, pieces))
 
   return (
-    <Dialog open={gameOver} disablePortal aria-labelledby="woodoku-game-over-title">
-      <DialogTitle id="woodoku-game-over-title">Game over</DialogTitle>
+    <Dialog open={gameOver} disablePortal>
+      <DialogTitle>Game over</DialogTitle>
       {gameOver && <GameOverContent />}
     </Dialog>
   )
@@ -56,17 +57,18 @@ const GameOverContent = () => {
     e.preventDefault()
     const trimmed = name.trim()
     if (!trimmed || saved) return
+    const entry = { name: trimmed, value: score, date: new Date().toISOString() }
     setSaved(true)
     storeName(trimmed)
-    await highscore.add(GAME, { name: trimmed, value: score, date: new Date().toISOString() })
-    setScores(topScores(await highscore.list(GAME)))
+    await highscore.add(GAME, entry)
+    setScores(top => topScores([...top, entry]))
   }
 
   return (
     <>
       <DialogContent>
         <p data-testid="final-score">Score: {score}</p>
-        <form onSubmit={save} className="woodoku-save-score">
+        <Stack component="form" onSubmit={save} direction="row" spacing={1} sx={{ alignItems: "center" }}>
           <TextField
             label="Name"
             size="small"
@@ -76,7 +78,7 @@ const GameOverContent = () => {
             slotProps={{ htmlInput: { maxLength: 30 } }}
           />
           <Button type="submit" variant="contained" disabled={saved || !name.trim()}>Save score</Button>
-        </form>
+        </Stack>
         <h3>Top {TOP}</h3>
         {scores.length === 0
           ? <p>No scores yet</p>
