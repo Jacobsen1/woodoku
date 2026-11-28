@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import Alert from '@mui/material/Alert'
 import Button from '@mui/material/Button'
 import Dialog from '@mui/material/Dialog'
 import DialogActions from '@mui/material/DialogActions'
@@ -45,7 +46,8 @@ const GameOverContent = () => {
   const score = useScoreStore(state => state.score)
   const [name, setName] = useState(loadName)
   const [scores, setScores] = useState<Score[]>([])
-  const [saved, setSaved] = useState(false)
+  const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
+  const locked = status === 'saving' || status === 'saved'
 
   useEffect(() => {
     let active = true
@@ -56,11 +58,17 @@ const GameOverContent = () => {
   const save = async (e: FormEvent) => {
     e.preventDefault()
     const trimmed = name.trim()
-    if (!trimmed || saved) return
+    if (!trimmed || locked) return
     const entry = { name: trimmed, value: score, date: new Date().toISOString() }
-    setSaved(true)
+    setStatus('saving')
     storeName(trimmed)
-    await highscore.add(GAME, entry)
+    try {
+      await highscore.add(GAME, entry)
+    } catch {
+      setStatus('error')
+      return
+    }
+    setStatus('saved')
     setScores(top => topScores([...top, entry]))
   }
 
@@ -74,11 +82,12 @@ const GameOverContent = () => {
             size="small"
             value={name}
             onChange={e => setName(e.target.value)}
-            disabled={saved}
+            disabled={locked}
             slotProps={{ htmlInput: { maxLength: 30 } }}
           />
-          <Button type="submit" variant="contained" disabled={saved || !name.trim()}>Save score</Button>
+          <Button type="submit" variant="contained" disabled={locked || !name.trim()}>Save score</Button>
         </Stack>
+        {status === 'error' && <Alert severity="error">Could not save the score. Try again.</Alert>}
         <h3>Top {TOP}</h3>
         {scores.length === 0
           ? <p>No scores yet</p>
