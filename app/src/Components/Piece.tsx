@@ -1,6 +1,6 @@
 import { DraggedPiece, type Piece as PieceType } from "../Game/Pieces"
 import CellImage from "./CellImage"
-import { useRef, useState, type PointerEvent } from "react"
+import { useEffect, useRef, useState, type PointerEvent } from "react"
 import { useCellSizes, trayMargin } from "../CellSizes"
 import { useCellsStore } from "../Store/useCellsStore"
 import { dropPiece, previewPiece } from "../Store/drag"
@@ -34,7 +34,7 @@ const Piece = ({ piece }: { piece: PieceType }) => {
   const [held, setHeld] = useState<{ x: number; y: number; grab: string } | null>(null)
 
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
-    if (!e.isPrimary || e.button !== 0 || drag.current) return
+    if (e.button !== 0 || drag.current) return
     const rect = e.currentTarget.getBoundingClientRect()
     const gx = e.clientX - rect.left
     const gy = e.clientY - rect.top
@@ -66,6 +66,16 @@ const Piece = ({ piece }: { piece: PieceType }) => {
     setHeld(null)
     useCellsStore.getState().clearPreview()
   }
+
+  // Escape puts the held piece back, like it cancels a native drag.
+  const holding = held !== null
+  useEffect(() => {
+    if (!holding) return
+    const onKeyDown = (e: KeyboardEvent) => { if (e.key === "Escape") endDrag() }
+    window.addEventListener("keydown", onKeyDown)
+    return () => window.removeEventListener("keydown", onKeyDown)
+    // endDrag only touches the ref and state setters, so the first one stays valid.
+  }, [holding])
 
   const onPointerUp = (e: PointerEvent) => {
     const d = drag.current
