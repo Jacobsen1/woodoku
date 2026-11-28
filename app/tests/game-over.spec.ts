@@ -1,25 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { dragPiece, expectScore, expectTray, filledCells, openGame, piece } from './helpers'
-
-// Pieces dealt in order: two trays. The second tray keeps FiveDot until the end.
-const GAME_OVER_PIECES = ['Caden', 'Richard', 'Mac', 'Dot', 'TwoDot', 'FiveDot']
-
-/**
- * Fills column 4 on rows 0-7 and blocks row 8 at (3,8) and (6,8), so no horizontal run of
- * five empty cells is left and the remaining FiveDot fits nowhere. No line is cleared.
- * Final score: 5 + 5 + 3 + 1 + 2 = 16.
- */
-async function playUntilGameOver(page: Page) {
-  await openGame(page, GAME_OVER_PIECES)
-  await dragPiece(page, piece(page, 'Caden'), [0, 0], [4, 0])
-  await dragPiece(page, piece(page, 'Richard'), [1, 0], [4, 3])
-  await dragPiece(page, piece(page, 'Mac'), [0, 0], [4, 6])
-  await expectTray(page, ['Dot', 'TwoDot', 'FiveDot'])
-  await dragPiece(page, piece(page, 'Dot'), [0, 0], [3, 8])
-  await expect(gameOverDialog(page)).toBeHidden()
-  await dragPiece(page, piece(page, 'TwoDot'), [0, 1], [6, 8])
-  await expectScore(page, 0, 16)
-}
+import { dragPiece, expectScore, expectTray, filledCells, openGame, piece, playUntilGameOver } from './helpers'
 
 const gameOverDialog = (page: Page) => page.getByRole('dialog', { name: 'Game over' })
 

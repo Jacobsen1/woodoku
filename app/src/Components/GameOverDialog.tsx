@@ -10,6 +10,7 @@ import TextField from '@mui/material/TextField'
 import type { Score } from '@jacobsen1/game-hub-sdk'
 import { Game } from '../Game/Game'
 import { useGameContext } from '../GameContext'
+import { dailyVariant, useDaily } from '../daily'
 import { startNewGame } from '../Store/newGame'
 import { useCellsStore } from '../Store/useCellsStore'
 import { useRandomPieceStore } from '../Store/useRandomPieceStore'
@@ -43,6 +44,9 @@ const GameOverDialog = () => {
 
 const GameOverContent = () => {
   const { highscore } = useGameContext()
+  // A daily score has the daily variant; each list shows only its own kind.
+  const daily = useDaily()
+  const variant = daily && dailyVariant(daily)
   const score = useScoreStore(state => state.score)
   const [name, setName] = useState(loadName)
   const [scores, setScores] = useState<Score[]>([])
@@ -51,15 +55,17 @@ const GameOverContent = () => {
 
   useEffect(() => {
     let active = true
-    highscore.list(GAME).then(list => { if (active) setScores(topScores(list)) })
+    highscore.list(GAME).then(list => {
+      if (active) setScores(topScores(list.filter(s => s.variant === variant)))
+    })
     return () => { active = false }
-  }, [highscore])
+  }, [highscore, variant])
 
   const save = async (e: FormEvent) => {
     e.preventDefault()
     const trimmed = name.trim()
     if (!trimmed || locked) return
-    const entry = { name: trimmed, value: score, date: new Date().toISOString() }
+    const entry: Score = { name: trimmed, value: score, date: new Date().toISOString(), ...(variant && { variant }) }
     setStatus('saving')
     storeName(trimmed)
     try {
