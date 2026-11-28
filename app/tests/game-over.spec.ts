@@ -85,3 +85,29 @@ test('"New game" during play resets the board, score and tray', async ({ page })
   await expectScore(page, 0, 0)
   await expectTray(page, ['Joe', 'Luigi', 'Stair'])
 })
+
+test('a failed save can be retried', async ({ page }) => {
+  // The first write of the highscore list fails, like a full localStorage or an offline hub.
+  await page.addInitScript(() => {
+    const setItem = Storage.prototype.setItem
+    let failed = false
+    Storage.prototype.setItem = function (key: string, value: string) {
+      if (key === 'game-hub:highscore:woodoku' && !failed) {
+        failed = true
+        throw new Error('QuotaExceededError')
+      }
+      return setItem.call(this, key, value)
+    }
+  })
+  await playUntilGameOver(page)
+  const dialog = gameOverDialog(page)
+  await dialog.getByLabel('Name').fill('Ada')
+  await dialog.getByRole('button', { name: 'Save score' }).click()
+
+  await expect(dialog.getByRole('alert')).toHaveText('Could not save the score. Try again.')
+  await expect(dialog.getByTestId('highscore-entry')).toHaveCount(0)
+  await dialog.getByRole('button', { name: 'Save score' }).click()
+
+  await expect(dialog.getByTestId('highscore-entry')).toHaveText(['Ada 16'])
+  await expect(dialog.getByRole('alert')).toBeHidden()
+})
