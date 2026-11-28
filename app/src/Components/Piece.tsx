@@ -9,17 +9,16 @@ type Drag = {
   pointerId: number
   piece: DraggedPiece
   start: { x: number; y: number }
-  /** Where the piece was grabbed, relative to its top-left corner, as a CSS transform-origin. */
-  grab: string
-  /** The board cell under the pointer, as "x,y", or null when it is off the board. */
-  over: string | null
+  /** The board cell under the pointer, or null when it is off the board. */
+  over: HTMLElement | null
 }
 
-/** The board cell at screen position (x, y), if any. */
-const cellAt = (x: number, y: number) => {
-  const el = document.elementsFromPoint(x, y).find((e) => e instanceof HTMLElement && e.dataset.testid === "cell")
-  return el instanceof HTMLElement ? { x: Number(el.dataset.x), y: Number(el.dataset.y), key: `${el.dataset.x},${el.dataset.y}` } : null
-}
+/** The board cell element at screen position (x, y), or null. */
+const cellAt = (x: number, y: number) =>
+  document.elementsFromPoint(x, y).find((e): e is HTMLElement => e instanceof HTMLElement && e.dataset.testid === "cell") ?? null
+
+/** The board coordinates of a cell element. */
+const coordinates = (cell: HTMLElement) => [Number(cell.dataset.x), Number(cell.dataset.y)] as const
 
 /**
  * A piece in the tray. Dragged with pointer events so mouse, touch and pen all work: while
@@ -40,25 +39,23 @@ const Piece = ({ piece }: { piece: PieceType }) => {
     const gx = e.clientX - rect.left
     const gy = e.clientY - rect.top
     e.currentTarget.setPointerCapture(e.pointerId)
-    const grab = `${gx}px ${gy}px`
     drag.current = {
       pointerId: e.pointerId,
       piece: new DraggedPiece(piece.value, piece.name, Math.floor(gx / tray), Math.floor(gy / tray)),
       start: { x: e.clientX, y: e.clientY },
-      grab,
       over: null,
     }
-    setHeld({ x: 0, y: 0, grab })
+    setHeld({ x: 0, y: 0, grab: `${gx}px ${gy}px` })
   }
 
   const onPointerMove = (e: PointerEvent) => {
     const d = drag.current
     if (!d || e.pointerId !== d.pointerId) return
-    setHeld({ x: e.clientX - d.start.x, y: e.clientY - d.start.y, grab: d.grab })
+    setHeld((h) => h && { ...h, x: e.clientX - d.start.x, y: e.clientY - d.start.y })
     const cell = cellAt(e.clientX, e.clientY)
-    if ((cell?.key ?? null) === d.over) return
-    d.over = cell?.key ?? null
-    if (cell) previewPiece(d.piece, cell.x, cell.y)
+    if (cell === d.over) return
+    d.over = cell
+    if (cell) previewPiece(d.piece, ...coordinates(cell))
     else useCellsStore.getState().clearPreview()
   }
 
@@ -74,7 +71,7 @@ const Piece = ({ piece }: { piece: PieceType }) => {
     const d = drag.current
     if (!d || e.pointerId !== d.pointerId) return
     const cell = cellAt(e.clientX, e.clientY)
-    if (cell) dropPiece(d.piece, cell.x, cell.y)
+    if (cell) dropPiece(d.piece, ...coordinates(cell))
     endDrag()
   }
 

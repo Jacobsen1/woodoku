@@ -28,13 +28,17 @@ export const trayHeight = (tray: number) => TRAY_PIECE_ROWS * tray + 2 * trayMar
 export function cellSizesFor(width: number): CellSizes {
   const room = width - GUTTER
   const board = Math.max(MIN_CELL_SIZE, Math.min(CELL_SIZE, Math.floor((room - BOARD_BORDERS) / BOARD_SIZE)))
+  // Six piece margins of tray / 5 each.
   const tray = Math.min(board, Math.floor(room / (TRAY_CELLS + 6 / 5)))
   return { board, tray }
 }
 
+/** Full-size cells, until the game's width is known. */
+const FULL_SIZE = cellSizesFor(Infinity)
+
 /** The cell sizes for the current width of `ref`'s element, updated when it resizes. */
 export function useFittedCellSizes(ref: RefObject<HTMLElement | null>): CellSizes {
-  const [sizes, setSizes] = useState(() => cellSizesFor(Infinity))
+  const [sizes, setSizes] = useState(FULL_SIZE)
   useLayoutEffect(() => {
     const element = ref.current
     if (!element) return
@@ -50,5 +54,5 @@ export function useFittedCellSizes(ref: RefObject<HTMLElement | null>): CellSize
   return sizes
 }
 
-export const CellSizesContext = createContext<CellSizes>(cellSizesFor(Infinity))
+export const CellSizesContext = createContext<CellSizes>(FULL_SIZE)
 export const useCellSizes = () => useContext(CellSizesContext)
