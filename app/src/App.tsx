@@ -10,13 +10,12 @@ import Stack from '@mui/material/Stack';
 import { useRef } from 'react';
 import { CellSizesContext, useFittedCellSizes } from './CellSizes';
 import { startNewGame } from './Store/newGame';
-import { useGameContext } from './GameContext';
-import { readDaily } from './daily';
+import { useDaily } from './daily';
 
 function App() {
   const ref = useRef<HTMLDivElement>(null)
   const cellSizes = useFittedCellSizes(ref)
-  const daily = readDaily(useGameContext())
+  const daily = useDaily()
 
   return (
     <CellSizesContext.Provider value={cellSizes}>

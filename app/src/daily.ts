@@ -1,4 +1,5 @@
 import type { GameContext } from '@jacobsen1/game-hub-sdk'
+import { useGameContext } from './GameContext'
 
 /**
  * The hub's daily challenge: `ctx.daily` (SDK 0.3.0). This game builds against
@@ -7,6 +8,9 @@ import type { GameContext } from '@jacobsen1/game-hub-sdk'
 export type Daily = { date: string; seed: number }
 
 export const readDaily = (ctx: GameContext): Daily | undefined => (ctx as { daily?: Daily }).daily
+
+/** The daily challenge being played, if any. */
+export const useDaily = () => readDaily(useGameContext())
 
 /** The score variant of a daily challenge, as the hub lists it. */
 export const dailyVariant = (daily: Daily) => `daily-${daily.date}`

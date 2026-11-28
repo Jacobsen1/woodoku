@@ -10,7 +10,7 @@ import TextField from '@mui/material/TextField'
 import type { Score } from '@jacobsen1/game-hub-sdk'
 import { Game } from '../Game/Game'
 import { useGameContext } from '../GameContext'
-import { dailyVariant, readDaily } from '../daily'
+import { dailyVariant, useDaily } from '../daily'
 import { startNewGame } from '../Store/newGame'
 import { useCellsStore } from '../Store/useCellsStore'
 import { useRandomPieceStore } from '../Store/useRandomPieceStore'
@@ -43,10 +43,9 @@ const GameOverDialog = () => {
 }
 
 const GameOverContent = () => {
-  const ctx = useGameContext()
-  const { highscore } = ctx
+  const { highscore } = useGameContext()
   // A daily score has the daily variant; each list shows only its own kind.
-  const daily = readDaily(ctx)
+  const daily = useDaily()
   const variant = daily && dailyVariant(daily)
   const score = useScoreStore(state => state.score)
   const [name, setName] = useState(loadName)
